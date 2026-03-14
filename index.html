@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Naveen | Gameplay Programmer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #050810;
+    --bg2: #080d1a;
+    --panel: #0c1225;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --accent3: #7b2fff;
+    --gold: #ffd166;
+    --text: #cdd9f0;
+    --muted: #5a6a8a;
+    --border: rgba(0,229,255,0.15);
+    --glow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.4;
+  }
+
+  /* ── SCAN LINE ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none; z-index: 9998;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 60px;
+    background: rgba(5,8,16,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    text-shadow: var(--glow);
+  }
+  .nav-logo span { color: var(--accent2); }
+  .nav-links { display: flex; gap: 36px; list-style: none; }
+  .nav-links a {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    padding-top: 80px;
+  }
+
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridScroll 20s linear infinite;
+  }
+  @keyframes gridScroll {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(60px); }
+  }
+
+  /* Floating orbs */
+  .orb {
+    position: absolute; border-radius: 50%;
+    filter: blur(80px); pointer-events: none;
+  }
+  .orb1 { width: 500px; height: 500px; background: rgba(123,47,255,0.12); top: -100px; right: -100px; animation: float1 8s ease-in-out infinite; }
+  .orb2 { width: 350px; height: 350px; background: rgba(0,229,255,0.08); bottom: 0; left: -80px; animation: float2 10s ease-in-out infinite; }
+  .orb3 { width: 250px; height: 250px; background: rgba(255,77,109,0.07); top: 50%; left: 50%; transform: translate(-50%,-50%); animation: float3 6s ease-in-out infinite; }
+  @keyframes float1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-30px,30px)} }
+  @keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(30px,-30px)} }
+  @keyframes float3 { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-50%) scale(1.2)} }
+
+  .hero-content {
+    position: relative; z-index: 2;
+    text-align: center; max-width: 900px;
+    padding: 0 30px;
+    animation: fadeUp 1s ease forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-tag {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    border: 1px solid var(--accent);
+    padding: 6px 18px; border-radius: 2px;
+    margin-bottom: 28px;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 10px rgba(0,229,255,0.3)} 50%{box-shadow:0 0 25px rgba(0,229,255,0.7)} }
+
+    .hero h1 {
+        font-family: 'Orbitron', monospace;
+        font-size: clamp(2rem, 5vw, 3.5rem);
+        font-weight: 900;
+        line-height: 1;
+        letter-spacing: -1px;
+        margin-bottom: 8px;
+    }
+  .hero h1 .line1 { display: block; color: #fff; }
+  .hero h1 .line2 { display: block; color: var(--accent); text-shadow: var(--glow); }
+
+  .hero-sub {
+    font-size: 1.2rem;
+    color: var(--muted);
+    font-weight: 300;
+    letter-spacing: 3px;
+    margin: 20px 0 40px;
+    text-transform: uppercase;
+  }
+  .hero-sub span { color: var(--accent2); font-weight: 600; }
+
+  .hero-cta {
+    display: inline-flex; gap: 16px; flex-wrap: wrap; justify-content: center;
+  }
+  .btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.82rem;
+    letter-spacing: 2px;
+    padding: 14px 36px;
+    border-radius: 3px;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    box-shadow: 0 0 30px rgba(0,229,255,0.4);
+  }
+  .btn-primary:hover { box-shadow: 0 0 50px rgba(0,229,255,0.7); transform: translateY(-2px); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── SECTION BASE ── */
+  section { padding: 100px 60px; max-width: 1300px; margin: 0 auto; }
+
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 5px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .section-label::before { content: '// '; color: var(--muted); }
+  h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 60px;
+    line-height: 1.1;
+  }
+  h2 em { font-style: normal; color: var(--accent); }
+
+  /* ── DIVIDER ── */
+  .divider {
+    width: 100%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.3; margin: 0 auto;
+  }
+
+  /* ── STATS ── */
+  .stats-bar {
+    display: flex; gap: 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .stat-item {
+    flex: 1; text-align: center;
+    padding: 36px 20px;
+    border-right: 1px solid var(--border);
+    position: relative;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: var(--accent);
+    text-shadow: var(--glow);
+    display: block;
+  }
+  .stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 4px;
+    display: block;
+  }
+
+  /* ── PROJECTS ── */
+  #projects { padding-top: 100px; }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+
+  .project-card {
+    background: var(--panel);
+    position: relative; overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.3s;
+    border: 1px solid var(--border);
+  }
+  .project-card:hover { transform: scale(1.01); border-color: var(--accent); }
+  .project-card:hover .project-overlay { opacity: 1; }
+  .project-card:hover .video-thumb { filter: brightness(0.5); }
+
+  .video-wrapper {
+    position: relative; width: 100%;
+    padding-bottom: 56.25%;
+    background: #000;
+    overflow: hidden;
+  }
+  .video-wrapper iframe,
+  .video-wrapper video {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: none;
+  }
+
+  .video-thumb {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: filter 0.4s;
+  }
+
+  .play-btn {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 5;
+  }
+  .play-circle {
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.6);
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+    background: rgba(0,0,0,0.3);
+    transition: all 0.25s;
+  }
+  .project-card:hover .play-circle {
+    border-color: var(--accent);
+    box-shadow: 0 0 30px rgba(0,229,255,0.5);
+    background: rgba(0,229,255,0.1);
+  }
+  .play-circle svg { margin-left: 4px; }
+
+  .project-info {
+    padding: 28px 30px 32px;
+    border-top: 1px solid var(--border);
+  }
+  .project-engine {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 3px;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .project-engine.unity { color: var(--gold); }
+
+  .project-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+  }
+  .project-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+  .project-tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .tag.accent { border-color: rgba(0,229,255,0.3); color: var(--accent); }
+
+  /* ── VIDEO MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.92);
+    backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  .modal-content {
+    width: 90%; max-width: 1000px;
+    position: relative;
+    transform: scale(0.9);
+    transition: transform 0.3s;
+  }
+  .modal-overlay.active .modal-content { transform: scale(1); }
+  .modal-video-wrapper {
+    position: relative; padding-bottom: 56.25%; background: #000;
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 60px rgba(0,229,255,0.2);
+  }
+  .modal-video-wrapper iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: none;
+  }
+  .modal-close {
+    position: absolute; top: -44px; right: 0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem; letter-spacing: 2px;
+    color: var(--muted); background: none; border: none;
+    cursor: pointer; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--accent2); }
+
+  /* ── SKILLS ── */
+  #skills { padding: 100px 60px; max-width: 1300px; margin: 0 auto; }
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .skill-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 36px 30px;
+    position: relative; overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .skill-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+  .skill-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .skill-card:hover::before { opacity: 1; }
+
+  .skill-icon {
+    font-size: 2.2rem; margin-bottom: 16px;
+    display: block;
+  }
+  .skill-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem; font-weight: 700;
+    color: #fff; margin-bottom: 10px;
+  }
+  .skill-desc {
+    font-size: 0.9rem; color: var(--muted); line-height: 1.7;
+  }
+  .skill-bar-wrap { margin-top: 18px; }
+  .skill-bar-label {
+    display: flex; justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem; color: var(--muted);
+    letter-spacing: 2px; margin-bottom: 6px;
+  }
+  .skill-bar {
+    height: 3px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden;
+  }
+  .skill-bar-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    box-shadow: 0 0 8px var(--accent);
+    animation: barFill 1.5s ease forwards;
+    transform-origin: left;
+  }
+  @keyframes barFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* ── ABOUT ── */
+  #about { padding: 100px 60px; max-width: 1300px; margin: 0 auto; }
+    .about-grid {
+        display: flex;
+        justify-content: center;
+    }
+  .about-visual {
+    position: relative;
+  }
+  .about-img-frame {
+    width: 100%; aspect-ratio: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .about-img-frame::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,229,255,0.05), transparent 70%);
+  }
+  .avatar-placeholder {
+    font-size: 8rem; z-index: 2; position: relative;
+  }
+  .corner {
+    position: absolute; width: 24px; height: 24px;
+    border-color: var(--accent);
+    border-style: solid;
+  }
+  .corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .corner.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+  .corner.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+  .corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .about-text { }
+  .about-text p { color: var(--muted); line-height: 1.9; margin-bottom: 20px; font-size: 1.05rem; }
+  .about-text p strong { color: var(--text); }
+  .engine-badges { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 32px; }
+  .engine-badge {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 20px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 3px;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.78rem; font-weight: 700;
+  }
+  .badge-unreal { border-color: rgba(0,229,255,0.3); color: var(--accent); }
+  .badge-unity { border-color: rgba(255,209,102,0.3); color: var(--gold); }
+  .badge-dot { width: 8px; height: 8px; border-radius: 50%; animation: blink 1.5s ease-in-out infinite; }
+  .badge-unreal .badge-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .badge-unity .badge-dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* ── CONTACT ── */
+  #contact { padding: 100px 60px; max-width: 1300px; margin: 0 auto; text-align: center; }
+  .contact-inner {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 80px 60px;
+    position: relative; overflow: hidden;
+  }
+  .contact-inner::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 100%, rgba(0,229,255,0.05), transparent 60%);
+  }
+  .contact-inner > * { position: relative; z-index: 1; }
+  .contact-inner h2 { margin-bottom: 16px; }
+  .contact-sub { color: var(--muted); font-size: 1.05rem; margin-bottom: 48px; }
+  .contact-links {
+    display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin-bottom: 48px;
+  }
+  .contact-link {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem; letter-spacing: 2px;
+    color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border);
+    padding: 12px 28px; border-radius: 3px;
+    display: flex; align-items: center; gap: 10px;
+    text-transform: uppercase;
+    transition: all 0.25s;
+  }
+  .contact-link:hover { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 20px rgba(0,229,255,0.2); }
+  .contact-email {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.4rem; font-weight: 700;
+    color: var(--accent); text-shadow: var(--glow);
+    text-decoration: none;
+    display: block; margin-bottom: 8px;
+    transition: color 0.2s;
+  }
+  .contact-email:hover { color: #fff; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg2);
+  }
+  .footer-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.85rem; font-weight: 900;
+    color: var(--muted); letter-spacing: 3px;
+  }
+  .footer-copy {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    nav { padding: 18px 24px; }
+    .nav-links { display: none; }
+    section, #skills, #about, #contact { padding: 80px 24px; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .skills-grid { grid-template-columns: 1fr 1fr; }
+    .about-grid { grid-template-columns: 1fr; gap: 40px; }
+    h2 { margin-bottom: 40px; }
+    footer { flex-direction: column; gap: 12px; text-align: center; padding: 28px 24px; }
+    .stats-bar { flex-wrap: wrap; }
+    .stat-item { flex: 1 1 50%; }
+  }
+  @media (max-width: 550px) {
+    .skills-grid { grid-template-columns: 1fr; }
+    .contact-inner { padding: 50px 24px; }
+  }
+    .project-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Naveen<span>.</span>Dev</div>
+  <ul class="nav-links">
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <div class="hero-content">
+      <div class="hero-tag">&#9679; Open to Opportunities</div>
+    <h1>
+      <span class="line1">NAVEEN</span>
+      <span class="line2">GAMEPLAY PROGRAMMER</span>
+    </h1>
+    <p class="hero-sub">Unreal Engine &amp; <span>Unity</span> Specialist</p>
+    <div class="hero-cta">
+      <a href="#projects" class="btn btn-primary">View Projects</a>
+      <a href="#contact" class="btn btn-ghost">Get In Touch</a>
+    </div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item"><span class="stat-num">1</span><span class="stat-label">Year Professional Experience</span></div>
+  <div class="stat-item"><span class="stat-num">2</span><span class="stat-label">Game Engines</span></div>
+</div>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="section-label">Featured Work</div>
+  <h2>Unreal <em>Projects</em></h2>
+
+  <div class="projects-grid">
+      <!-- Project 1 -->
+      <a href="https://www.youtube.com/watch?v=I5c6J4eJHsE" target="_blank" class="project-link">
+          <div class="project-card">
+              <div class="video-wrapper">
+
+                  <video autoplay muted loop playsinline style="width:100%;">
+
+                      <source src="videos/EndlessRunner_GamePlay.mp4" type="video/mp4">
+
+                  </video>
+
+              </div>
+              <div class="project-info">
+                  <div class="project-engine">&#9670; Unreal Engine 5</div>
+                  <div class="project-title">Endless Runner</div>
+                  <p class="project-desc">
+                      Endless Runner game developed in Unreal Engine featuring obstacle spawning,
+                      continuous player movement, and score system.
+                  </p>
+                  <div class="project-tags">
+                      <span class="tag accent">Gameplay</span>
+                      <span class="tag">Blueprint</span>
+                      <span class="tag">Obstacle System</span>
+                      <span class="tag">Score System</span>
+                      <span class="tag">Character purchase</span>
+                  </div>
+              </div>
+          </div>
+      </a>
+      <!-- Project 2 -->
+      <a href="https://www.youtube.com/watch?v=R2CRZAARkZs" target="_blank" class="project-link">
+          <div class="project-card" >
+              <div class="video-wrapper">
+
+                  <video autoplay muted loop playsinline style="width:100%;">
+
+                      <source src="videos/RPG_Prototype_GamePlay.mp4" type="video/mp4">
+
+                  </video>
+
+              </div>
+              <div class="project-info">
+                  <div class="project-engine">&#9670; Unreal Engine 5</div>
+                  <div class="project-title">RPG Prototype</div>
+                  <p class="project-desc">
+                      RPG prototype built in Unreal Engine with combat system,
+                      enemy AI behavior, health system and inventory mechanics.
+                  </p>
+                  <div class="project-tags">
+                      <span class="tag accent">Combat System</span>
+                      <span class="tag">Enemy AI</span>
+                      <span class="tag">EQS</span>
+                      <span class="tag">Inventory</span>
+                      <span class="tag">Health System</span>
+                      <span class="tag">Blueprint</span>
+                  </div>
+              </div>
+          </div>
+
+      </a>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="section-label">Capabilities</div>
+  <h2>Skills &amp; <em>Expertise</em></h2>
+  <div class="skills-grid">
+      <div class="skill-card">
+          <span class="skill-icon">🎮</span>
+          <div class="skill-name">Unreal Engine</div>
+
+          <p class="skill-desc">
+              Gameplay system development using Unreal Engine Blueprints including
+              combat systems, enemy AI behavior, inventory mechanics, and health systems.
+          </p>
+
+          <div class="skill-bar-wrap">
+              <div class="skill-bar-label">
+                  <span>Proficiency</span>
+                  <span>85%</span>
+              </div>
+
+              <div class="skill-bar">
+                  <div class="skill-bar-fill" style="width:85%"></div>
+              </div>
+
+          </div>
+      </div>
+      <div class="skill-card">
+          <span class="skill-icon">⚡</span>
+
+          <div class="skill-name">Unity</div>
+
+          <p class="skill-desc">
+              Gameplay programming using C# including player movement,
+              game mechanics, obstacle spawning, and score systems.
+          </p>
+
+          <div class="skill-bar-wrap">
+
+              <div class="skill-bar-label">
+                  <span>Proficiency</span>
+                  <span>80%</span>
+              </div>
+
+              <div class="skill-bar">
+                  <div class="skill-bar-fill" style="width:80%"></div>
+              </div>
+
+          </div>
+      </div>
+      <div class="skill-card">
+          <span class="skill-icon">🧠</span>
+
+          <div class="skill-name">Gameplay Systems</div>
+
+          <p class="skill-desc">
+              Designing and implementing gameplay mechanics including
+              combat systems, enemy interactions, player actions,
+              and core gameplay loops.
+          </p>
+
+          <div class="skill-bar-wrap">
+
+              <div class="skill-bar-label">
+                  <span>Proficiency</span>
+                  <span>82%</span>
+              </div>
+
+              <div class="skill-bar">
+                  <div class="skill-bar-fill" style="width:82%"></div>
+              </div>
+
+          </div>
+      </div>
+      <div class="skill-card">
+          <span class="skill-icon">🤖</span>
+
+          <div class="skill-name">Enemy AI</div>
+
+          <p class="skill-desc">
+              Basic enemy AI behavior such as player detection,
+              chasing, attacking mechanics, and AI state logic.
+          </p>
+
+          <div class="skill-bar-wrap">
+
+              <div class="skill-bar-label">
+                  <span>Proficiency</span>
+                  <span>75%</span>
+              </div>
+
+              <div class="skill-bar">
+                  <div class="skill-bar-fill" style="width:75%"></div>
+              </div>
+
+          </div>
+      </div>
+      <div class="skill-card">
+          <span class="skill-icon">⚙️</span>
+
+          <div class="skill-name">Game Systems</div>
+
+          <p class="skill-desc">
+              Inventory systems, health management, player interaction
+              systems, and gameplay UI implementation.
+          </p>
+
+          <div class="skill-bar-wrap">
+
+              <div class="skill-bar-label">
+                  <span>Proficiency</span>
+                  <span>78%</span>
+              </div>
+
+              <div class="skill-bar">
+                  <div class="skill-bar-fill" style="width:78%"></div>
+              </div>
+
+          </div>
+      </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-grid">
+      <div class="about-text">
+          <div class="section-label">About Me</div>
+          <h2 style="margin-bottom:28px">Gameplay <em>Programmer</em></h2>
+          <p>
+              I am a Gameplay Programmer with experience in Unity and Unreal Engine.
+              I enjoy building gameplay systems and mechanics that create engaging
+              player experiences.
+          </p>
+
+          <p>
+              Previously I worked as a Unity Developer where I developed gameplay
+              features and game mechanics. Currently I am focusing on Unreal Engine
+              development using Blueprints to build gameplay prototypes and systems.
+          </p>
+
+          <p>
+              My recent projects include an Endless Runner game and an RPG prototype
+              featuring combat mechanics, enemy AI behavior, inventory systems,
+              and health management.
+          </p>
+
+          <p>
+              I am continuously improving my skills in gameplay programming and
+              looking for opportunities to work on exciting game projects.
+          </p>
+          <div class="engine-badges">
+              <div class="engine-badge badge-unreal">
+                  <span class="badge-dot"></span> Unreal Engine
+              </div>
+              <div class="engine-badge badge-unity">
+                  <span class="badge-dot"></span> Unity
+              </div>
+          </div>
+      </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-inner">
+    <div class="section-label">Get In Touch</div>
+    <h2>Ready to <em>Level Up</em><br>Your Project?</h2>
+    <p class="contact-sub">Open for freelance work, collaborations, and full-time opportunities.</p>
+    <div class="contact-links">
+      <a href="https://github.com/Naveenkumar-gameDev" class="contact-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        GitHub
+      </a>
+      <a href="https://www.linkedin.com/in/naveen-kumar-64530828b" class="contact-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+        LinkedIn
+      </a>
+      <a href="https://naveen-superior.itch.io/" class="contact-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><polyline points="8 21 12 17 16 21"/><line x1="12" y1="17" x2="12" y2="3"/></svg>
+        Itch.io
+      </a>
+    </div>
+    <a href="mailto:naveenkumar.gamedev@gmail.com" class="contact-email">naveenkumar.gamedev@gmail.com</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+    <div class="footer-logo">NAVEEN.DEV</div>
+</footer>
+
+<!-- VIDEO MODAL -->
+<div class="modal-overlay" id="videoModal" onclick="closeModal(event)">
+  <div class="modal-content">
+    <button class="modal-close" onclick="forceCloseModal()">[ ESC ] Close</button>
+    <div class="modal-video-wrapper">
+      <iframe id="modalIframe" src="" allowfullscreen allow="autoplay; fullscreen"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openModal(url) {
+    document.getElementById('modalIframe').src = url + '?autoplay=1';
+    document.getElementById('videoModal').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function forceCloseModal() {
+    document.getElementById('videoModal').classList.remove('active');
+    document.getElementById('modalIframe').src = '';
+    document.body.style.overflow = '';
+  }
+  function closeModal(e) {
+    if (e.target === document.getElementById('videoModal')) forceCloseModal();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') forceCloseModal();
+  });
+
+  // Intersection observer for skill bars
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.querySelectorAll('.skill-bar-fill').forEach(bar => {
+          bar.style.animation = 'none';
+          bar.offsetHeight;
+          bar.style.animation = 'barFill 1.5s ease forwards';
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.skills-grid').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
